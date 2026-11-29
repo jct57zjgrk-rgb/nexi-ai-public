@@ -1,0 +1,12 @@
+.env
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/
+dist/
+NEXI_PUBLIC_DESKTOP/
+build_nexi_public/
+*.spec
+nexi_public_url.txt
