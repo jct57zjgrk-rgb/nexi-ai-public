@@ -41,8 +41,8 @@ HTTP_TIMEOUT = (8, 90)
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("nexi-public")
 app = FastAPI(title="NEXI PUBLIC API", version="0.1.0")
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-
+if STATIC_DIR.is_dir():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=MAX_INPUT_CHARS)
