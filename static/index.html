@@ -1,575 +1,201 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="hu">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090b14">
-  <title>NEXI AI</title>
-  <link rel="icon" href="/static/dani_ai.ico">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b16">
+  <title>NEXI AI – Személyes AI-asszisztens</title>
+  <link rel="icon" href="/static/nexi-logo.png">
   <style>
-    :root {
-      color-scheme: dark;
-      --bg: #090b14;
-      --panel: #111525;
-      --panel2: #171d30;
-      --border: #293149;
-      --text: #f4f5ff;
-      --muted: #9ba5bd;
-      --purple: #9565ff;
-      --blue: #4285ff;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(ellipse at 50% 0%, #202044 0%, var(--bg) 58%);
-      color: var(--text);
-      font-family: Inter, Segoe UI, Arial, sans-serif;
-    }
-    button, input, textarea { font: inherit; }
-    button { cursor: pointer; }
-    .hidden { display: none !important; }
-    .auth-wrap {
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 22px;
-    }
-    .auth-card {
-      width: 100%;
-      max-width: 430px;
-      padding: 34px;
-      background: #111525ee;
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      box-shadow: 0 25px 90px #0008;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 28px;
-    }
-    .brand img { width: 48px; height: 48px; object-fit: contain; }
-    .brand strong { font-size: 25px; letter-spacing: 2px; }
-    .subtitle { color: var(--muted); line-height: 1.6; }
-    h1 { font-size: 25px; margin: 0 0 8px; }
-    label { display: block; margin: 18px 0 7px; color: #cbd1e5; }
-    input, textarea {
-      width: 100%;
-      color: white;
-      background: #090d19;
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 13px 14px;
-      outline: none;
-    }
-    input:focus, textarea:focus { border-color: var(--purple); }
-    .primary {
-      width: 100%;
-      border: 0;
-      border-radius: 11px;
-      padding: 14px;
-      margin-top: 20px;
-      color: white;
-      font-weight: 700;
-      background: linear-gradient(110deg, var(--purple), var(--blue));
-    }
-    .secondary {
-      border: 1px solid var(--border);
-      color: white;
-      background: var(--panel2);
-      border-radius: 10px;
-      padding: 10px 13px;
-    }
-    .auth-switch { text-align: center; margin-top: 20px; color: var(--muted); }
-    .link {
-      color: #a98cff;
-      background: none;
-      border: 0;
-      text-decoration: underline;
-    }
-    .error { color: #ff8e9b; margin-top: 14px; line-height: 1.5; }
-    .success { color: #83e6b1; margin-top: 14px; line-height: 1.5; }
-
-    .app { display: flex; min-height: 100vh; }
-    aside {
-      width: 270px;
-      flex-shrink: 0;
-      background: #0c1020;
-      border-right: 1px solid var(--border);
-      padding: 20px 14px;
-      display: flex;
-      flex-direction: column;
-    }
-    .side-brand { padding: 5px 8px 24px; }
-    .side-brand strong { font-size: 22px; letter-spacing: 2px; }
-    .new-chat {
-      width: 100%;
-      padding: 13px;
-      border-radius: 11px;
-      color: white;
-      border: 1px solid #55418b;
-      background: #211a3c;
-      margin-bottom: 20px;
-    }
-    .side-title {
-      color: var(--muted);
-      font-size: 12px;
-      text-transform: uppercase;
-      padding: 8px;
-    }
-    #history { overflow-y: auto; flex: 1; }
-    .history-item {
-      display: block;
-      width: 100%;
-      text-align: left;
-      color: #dce1f2;
-      background: transparent;
-      border: 0;
-      border-radius: 8px;
-      padding: 11px 10px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .history-item:hover, .history-item.active { background: var(--panel2); }
-    .side-bottom { border-top: 1px solid var(--border); padding-top: 14px; }
-    main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-    header {
-      height: 68px;
-      padding: 0 25px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--border);
-      background: #0b0e1bd9;
-    }
-    header strong { letter-spacing: 1px; }
-    .user-info { color: var(--muted); font-size: 13px; }
-    #messages {
-      flex: 1;
-      width: 100%;
-      max-width: 900px;
-      margin: 0 auto;
-      padding: 30px 24px;
-      overflow-y: auto;
-    }
-    .welcome { text-align: center; padding: 12vh 15px 40px; }
-    .welcome h1 {
-      font-size: clamp(32px, 5vw, 48px);
-      background: linear-gradient(100deg, #c2a2ff, #71aaff);
-      color: transparent;
-      background-clip: text;
-    }
-    .welcome p { color: var(--muted); }
-    .message {
-      display: flex;
-      gap: 13px;
-      margin: 22px 0;
-      line-height: 1.7;
-    }
-    .avatar {
-      width: 34px;
-      height: 34px;
-      flex-shrink: 0;
-      display: grid;
-      place-items: center;
-      border-radius: 10px;
-      background: #272044;
-      color: #c4aaff;
-      font-weight: bold;
-    }
-    .message.user .avatar { background: #19304e; color: #8fc4ff; }
-    .message-content { white-space: pre-wrap; overflow-wrap: anywhere; }
-    .composer-wrap {
-      width: 100%;
-      max-width: 900px;
-      margin: 0 auto;
-      padding: 10px 24px 22px;
-    }
-    .composer {
-      display: flex;
-      align-items: end;
-      gap: 10px;
-      padding: 9px;
-      border: 1px solid #3a4260;
-      border-radius: 16px;
-      background: #111525;
-    }
-    .composer textarea {
-      resize: none;
-      border: 0;
-      background: transparent;
-      min-height: 45px;
-      max-height: 180px;
-    }
-    .send {
-      flex-shrink: 0;
-      border: 0;
-      border-radius: 11px;
-      padding: 12px 18px;
-      color: white;
-      font-weight: bold;
-      background: linear-gradient(110deg, var(--purple), var(--blue));
-    }
-    .hint { text-align: center; color: var(--muted); font-size: 11px; margin-top: 10px; }
-    .quota { color: var(--muted); font-size: 12px; padding: 8px; }
-    @media(max-width:700px) {
-      aside { width: 74px; padding: 12px 7px; }
-      .side-brand strong, .side-title, .history-item, .side-bottom .secondary { display: none; }
-      .side-brand { padding: 5px 5px 20px; }
-      .new-chat { font-size: 0; padding: 13px 5px; }
-      .new-chat:after { content: "+"; font-size: 23px; }
-      header { padding: 0 13px; }
-      .user-info { display: none; }
-      #messages { padding: 20px 13px; }
-      .composer-wrap { padding: 8px 12px 15px; }
-      .send { padding: 12px; }
-    }
+    :root{color-scheme:dark;--bg:#090912;--panel:#131321;--panel2:#1b1a2c;--line:#ffffff1a;--text:#f4f1ff;--muted:#a29bb8;--purple:#985dff;--blue:#477cff;--good:#65dda3;--bad:#ff788e}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 10%,#7733bb44,transparent 35%),radial-gradient(circle at 88% 90%,#275dce44,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Arial,sans-serif}
+    button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}.hidden{display:none!important}.muted{color:var(--muted)}
+    .topbar{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:#090912b8;backdrop-filter:blur(16px);position:sticky;top:0;z-index:5}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:1px}.brand img{width:38px;height:38px;border-radius:12px}.brand span{color:#b795ff}.pill{border:1px solid #9a72ff55;background:#8b55e522;color:#cdb6ff;border-radius:999px;padding:5px 10px;font-size:11px}
+    .auth-wrap{min-height:calc(100vh - 68px);display:grid;place-items:center;padding:28px}.auth-card{width:min(440px,100%);background:#121220eF;border:1px solid var(--line);border-radius:24px;padding:28px;box-shadow:0 24px 90px #0008}.auth-card h1{margin:0 0 8px;font-size:26px}.auth-card p{margin:0 0 22px;color:var(--muted)}
+    label{display:block;color:#d4cce8;font-size:12px;font-weight:700;margin:14px 0 7px}input,textarea{width:100%;border:1px solid #ffffff24;background:#0d0d19;border-radius:12px;color:#fff;padding:12px 13px;outline:none}input:focus,textarea:focus{border-color:#a47aff;box-shadow:0 0 0 3px #8f5cff22}
+    .btn{border:1px solid transparent;border-radius:12px;padding:11px 15px;font-weight:700;background:linear-gradient(110deg,var(--purple),var(--blue));color:#fff}.btn:disabled{opacity:.48;cursor:not-allowed}.btn.secondary{background:#ffffff0d;border-color:var(--line);color:#e1d9f3}.btn.ghost{background:transparent;border-color:var(--line);color:#ddd3f3}.btn.full{width:100%;margin-top:15px}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.auth-actions{display:flex;gap:8px;margin-top:12px}.auth-actions button{flex:1}.message-line{min-height:20px;margin-top:12px;font-size:12px;color:var(--muted)}.message-line.error{color:var(--bad)}.message-line.good{color:var(--good)}.consent{display:flex;align-items:flex-start;gap:9px;font-size:11px;color:var(--muted);margin:14px 0}.consent input{width:16px;margin-top:2px;flex:0 0 16px}.consent a,.small-link{color:#c7acff}
+    .layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;max-width:1500px;margin:0 auto;padding:18px;min-height:calc(100vh - 68px)}.sidebar,.main{background:#10101ccf;border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(18px);min-height:calc(100vh - 104px)}.sidebar{padding:16px;display:flex;flex-direction:column;gap:14px}.side-title{font-size:11px;letter-spacing:1.2px;color:var(--muted);font-weight:bold}.new-chat{width:100%}.conversation-list{display:flex;flex-direction:column;gap:5px;max-height:36vh;overflow:auto}.conversation{background:#ffffff09;border:1px solid transparent;border-radius:9px;padding:9px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.conversation:hover{border-color:#9c70ff66;background:#8652e522}.plan-box{margin-top:auto;border:1px solid #9465ff50;background:#8d5cff13;border-radius:14px;padding:13px}.plan-name{font-weight:800;font-size:14px}.usage{height:7px;background:#ffffff1b;border-radius:9px;overflow:hidden;margin:10px 0}.usage>span{display:block;height:100%;background:linear-gradient(90deg,var(--purple),var(--blue));width:0}.main{display:flex;flex-direction:column;overflow:hidden}.chat-head{border-bottom:1px solid var(--line);padding:17px 22px;display:flex;align-items:center;justify-content:space-between;gap:10px}.chat-head h2{margin:0;font-size:17px}.chat-area{padding:24px clamp(14px,4vw,40px);flex:1;overflow:auto;display:flex;flex-direction:column;gap:16px;min-height:360px}.bubble-row{display:flex;gap:10px;align-items:flex-start}.bubble-row.user{justify-content:flex-end}.avatar{width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:linear-gradient(135deg,#a16aff,#4276ff);display:grid;place-items:center;font-weight:900}.bubble{max-width:min(80%,850px);padding:13px 16px;border-radius:16px;background:#1c1b2c;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}.user .bubble{background:linear-gradient(130deg,#7043bc,#3c65bb);border:0}.composer{border-top:1px solid var(--line);padding:14px 18px}.composer form{display:flex;align-items:flex-end;gap:10px;background:#1b1a2a;border:1px solid #ffffff20;border-radius:15px;padding:7px 8px 7px 14px}.composer textarea{border:0;background:transparent;resize:vertical;min-height:42px;max-height:140px;padding:10px 0;box-shadow:none}.composer textarea:focus{box-shadow:none}.send{flex:0 0 44px;height:44px}.hint{text-align:center;color:var(--muted);font-size:10px;margin-top:8px}.account-actions{display:flex;gap:8px;align-items:center}.account-actions button{padding:8px 11px;font-size:12px}.notice{border:1px solid #9a73ff55;background:#8855ff17;border-radius:12px;padding:11px 13px;color:#d1c1ef;font-size:11px;margin:0 18px 12px}.status{font-size:11px;color:var(--good)}
+    @media(max-width:850px){.layout{grid-template-columns:1fr;padding:9px}.sidebar{min-height:auto}.conversation-list{max-height:130px}.plan-box{margin-top:0}.main{min-height:65vh}.chat-area{min-height:350px}.topbar{padding:0 14px}.bubble{max-width:90%}.chat-head{padding:13px}}
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+  <header class="topbar">
+    <div class="brand"><img src="/static/nexi-logo.png" alt="NEXI"><div>NEXI <span>AI</span></div></div>
+    <div class="row" style="flex:0 0 auto;gap:8px"><span class="pill">NYILVÁNOS BÉTA</span><span id="top-status" class="status">Kapcsolódás…</span></div>
+  </header>
 
-<section id="authView" class="auth-wrap">
-  <div class="auth-card">
-    <div class="brand">
-      <img src="/static/nexi-logo.png" alt="NEXI">
-      <strong>NEXI AI</strong>
-    </div>
-    <h1 id="authTitle">Üdvözöl a NEXI</h1>
-    <p class="subtitle" id="authSubtitle">Jelentkezz be a személyes AI-asszisztensed használatához.</p>
-
-    <form id="authForm">
-      <div id="nameField" class="hidden">
-        <label for="displayName">Megjelenített név</label>
-        <input id="displayName" maxlength="60" autocomplete="name">
-      </div>
-      <label for="email">E-mail-cím</label>
-      <input id="email" type="email" required autocomplete="email">
-      <label for="password">Jelszó</label>
-      <input id="password" type="password" required minlength="8" autocomplete="current-password">
-      <button class="primary" id="authSubmit" type="submit">Bejelentkezés</button>
-    </form>
-    <div id="authMessage"></div>
-    <div class="auth-switch">
-      <span id="switchText">Még nincs fiókod?</span>
-      <button class="link" id="switchAuth" type="button">Regisztráció</button>
-    </div>
-    <p class="hint"><a href="/privacy">Adatvédelem</a> · <a href="/terms">Felhasználási feltételek</a></p>
-  </div>
-</section>
-
-<section id="appView" class="app hidden">
-  <aside>
-    <div class="side-brand">
-      <strong>NEXI AI</strong>
-    </div>
-    <button class="new-chat" id="newChat">＋ Új beszélgetés</button>
-    <div class="side-title">Előzmények</div>
-    <div id="history"></div>
-    <div class="side-bottom">
-      <div class="quota" id="quotaInfo">Használati keret betöltése…</div>
-      <button class="secondary" id="upgradeBtn" style="width:100%;margin-bottom:8px">Prémium</button>
-      <button class="secondary" id="exportBtn" style="width:100%;margin-bottom:8px">Adataim exportálása</button>
-      <button class="secondary" id="logoutBtn" style="width:100%">Kijelentkezés</button>
-    </div>
-  </aside>
-
-  <main>
-    <header>
-      <strong>NEXI <span style="color:#a98cff">●</span></strong>
-      <span class="user-info" id="userEmail"></span>
-    </header>
-    <div id="messages">
-      <div class="welcome" id="welcome">
-        <h1>Szia! NEXI vagyok.</h1>
-        <p>Miben segíthetek ma?</p>
-      </div>
-    </div>
-    <div class="composer-wrap">
-      <form class="composer" id="chatForm">
-        <textarea id="messageInput" maxlength="4000" rows="1" placeholder="Írj egy üzenetet NEXI-nek…" required></textarea>
-        <button class="send" id="sendBtn" type="submit">Küldés</button>
-      </form>
-      <div class="hint">A NEXI AI válaszai pontatlanok lehetnek. Fontos információkat mindig ellenőrizz.</div>
-    </div>
+  <main id="auth-view" class="auth-wrap">
+    <section class="auth-card">
+      <h1>Üdvözöl a NEXI 💜</h1>
+      <p>Jelentkezz be, vagy hozz létre saját fiókot. A beszélgetéseid a saját fiókodhoz tartoznak.</p>
+      <label for="email">E-mail-cím</label><input id="email" type="email" autocomplete="email" placeholder="nev@email.com" maxlength="254">
+      <label for="password">Jelszó</label><input id="password" type="password" autocomplete="current-password" placeholder="Legalább 8 karakter" minlength="8" maxlength="128">
+      <div id="signup-name-wrap" class="hidden"><label for="display-name">Megjelenített név (nem kötelező)</label><input id="display-name" maxlength="60" placeholder="Hogyan szólítsalak?"></div>
+      <div id="signup-consent-wrap" class="hidden"><label class="consent"><input id="accept-terms" type="checkbox"><span>Elolvastam és elfogadom a <a href="/terms" target="_blank">Felhasználási feltételeket</a> és az <a href="/privacy" target="_blank">Adatvédelmi tájékoztatót</a>. Tudomásul veszem, hogy az üzeneteimet az AI-válasz elkészítéséhez az OpenAI szolgáltatása dolgozza fel.</span></label></div>
+      <button id="login-btn" class="btn full">Bejelentkezés</button>
+      <div class="auth-actions"><button id="show-signup" class="btn secondary">Fiók létrehozása</button><button id="reset-btn" class="btn ghost">Jelszó visszaállítása</button></div>
+      <div id="auth-message" class="message-line" role="status"></div>
+    </section>
   </main>
-</section>
+
+  <main id="app-view" class="layout hidden">
+    <aside class="sidebar">
+      <button id="new-chat" class="btn new-chat">＋ Új beszélgetés</button>
+      <div class="side-title">BESZÉLGETÉSEK</div>
+      <div id="conversation-list" class="conversation-list"><span class="muted">Még nincs beszélgetés.</span></div>
+      <div class="plan-box">
+        <div class="side-title">FIÓK ÉS CSOMAG</div>
+        <div id="plan-name" class="plan-name">Ingyenes csomag</div>
+        <div id="usage-label" class="muted" style="font-size:11px">Használat betöltése…</div>
+        <div class="usage"><span id="usage-bar"></span></div>
+        <button id="upgrade-btn" class="btn full">Prémium csomag</button>
+        <button id="portal-btn" class="btn ghost full hidden">Előfizetés kezelése</button>
+      </div>
+      <button id="export-btn" class="btn ghost">Saját adatok letöltése</button>
+      <button id="delete-account-btn" class="btn ghost" style="border-color:#a94c6480;color:#ff9daf">Fiók törlése</button>
+      <button id="logout-btn" class="btn secondary">Kijelentkezés</button>
+    </aside>
+    <section class="main">
+      <div class="chat-head"><div><h2>NEXI</h2><div class="muted" style="font-size:11px">Személyes AI-asszisztens</div></div><div class="account-actions"><span id="account-email" class="muted" style="font-size:11px"></span></div></div>
+      <div class="notice">A nyilvános béta során az üzeneteket a NEXI szervere továbbítja az OpenAI API-nak válaszkészítéshez. Ne írj be jelszót, bankkártyaadatot vagy más különösen érzékeny információt.</div>
+      <div id="chat-area" class="chat-area" role="log" aria-live="polite"><div class="bubble-row"><div class="avatar">N</div><div class="bubble">Szia! NEXI vagyok. 💜 Miben segíthetek?</div></div></div>
+      <div class="composer"><form id="chat-form"><textarea id="chat-input" rows="1" maxlength="4000" placeholder="Írj NEXI-nek…" aria-label="Üzenet NEXI-nek"></textarea><button id="send-btn" class="btn send" type="submit">➤</button></form><div class="hint">Az ingyenes és prémium csomag havi üzenetkerettel működik. Az AI-válaszok tévedhetnek.</div></div>
+    </section>
+  </main>
 
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  let supabaseClient = null;
-  let session = null;
-  let isRegister = false;
-  let currentConversation = null;
-  let sending = false;
+  let supabase = null, session = null, currentConversation = null, config = null, profile = null, signupMode = false, recoveryMode = false;
 
-  function showAuthMessage(text, success = false) {
-    $("authMessage").className = success ? "success" : "error";
-    $("authMessage").textContent = text;
+  function authMessage(text, kind='') { $('auth-message').textContent = text; $('auth-message').className = 'message-line ' + kind; }
+  function showAuth() { $('auth-view').classList.remove('hidden'); $('app-view').classList.add('hidden'); $('top-status').textContent = 'Bejelentkezés szükséges'; }
+  function showApp() { $('auth-view').classList.add('hidden'); $('app-view').classList.remove('hidden'); $('top-status').textContent = 'Online'; $('account-email').textContent = session?.user?.email || ''; }
+  function setSignupMode(enabled) {
+    signupMode = enabled;
+    $('signup-name-wrap').classList.toggle('hidden', !enabled);
+    $('signup-consent-wrap').classList.toggle('hidden', !enabled);
+    $('login-btn').textContent = enabled ? 'Regisztráció' : 'Bejelentkezés';
+    $('show-signup').textContent = enabled ? 'Vissza a bejelentkezéshez' : 'Fiók létrehozása';
+    $('password').autocomplete = enabled ? 'new-password' : 'current-password';
+    authMessage('');
   }
-
-  async function api(path, options = {}) {
-    if (!session?.access_token) throw new Error("Jelentkezz be újra.");
-    const response = await fetch(path, {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${session.access_token}`,
-        ...(options.headers || {})
-      }
-    });
+  async function getToken() {
+    const result = await supabase.auth.getSession();
+    session = result.data.session;
+    if (!session) throw new Error('Jelentkezz be újra.');
+    return session.access_token;
+  }
+  async function api(path, options={}) {
+    const token = await getToken();
+    const response = await fetch(path, { ...options, headers: { 'Authorization': `Bearer ${token}`, ...(options.headers || {}) } });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.detail || data.message || "Hiba történt.");
+    if (!response.ok) throw new Error(data.error || 'A kérés nem sikerült.');
     return data;
   }
-
-  function setAuthMode(register) {
-    isRegister = register;
-    $("authTitle").textContent = register ? "Fiók létrehozása" : "Üdvözöl a NEXI";
-    $("authSubtitle").textContent = register
-      ? "Hozd létre a saját NEXI-fiókodat."
-      : "Jelentkezz be a személyes AI-asszisztensed használatához.";
-    $("nameField").classList.toggle("hidden", !register);
-    $("authSubmit").textContent = register ? "Regisztráció" : "Bejelentkezés";
-    $("switchText").textContent = register ? "Már van fiókod?" : "Még nincs fiókod?";
-    $("switchAuth").textContent = register ? "Bejelentkezés" : "Regisztráció";
-    $("password").autocomplete = register ? "new-password" : "current-password";
-    $("authMessage").textContent = "";
+  function addBubble(role, content) {
+    const row = document.createElement('div'); row.className = 'bubble-row ' + (role === 'user' ? 'user' : 'assistant');
+    if (role !== 'user') { const avatar = document.createElement('div'); avatar.className = 'avatar'; avatar.textContent='N'; row.appendChild(avatar); }
+    const bubble = document.createElement('div'); bubble.className = 'bubble'; bubble.textContent = content; row.appendChild(bubble);
+    $('chat-area').appendChild(row); $('chat-area').scrollTop = $('chat-area').scrollHeight; return row;
   }
-
-  $("switchAuth").addEventListener("click", () => setAuthMode(!isRegister));
-
-  $("authForm").addEventListener("submit", async event => {
-    event.preventDefault();
-    const email = $("email").value.trim();
-    const password = $("password").value;
-    $("authSubmit").disabled = true;
-    showAuthMessage("Egy pillanat…", true);
-
-    try {
-      let result;
-      if (isRegister) {
-        result = await supabaseClient.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { display_name: $("displayName").value.trim() }
-          }
-        });
-        if (result.error) throw result.error;
-        if (!result.data.session) {
-          showAuthMessage("A regisztráció sikerült. Ellenőrizd az e-mailjeidet a megerősítő levélért.", true);
-          return;
-        }
-      } else {
-        result = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (result.error) throw result.error;
-      }
-      session = result.data.session;
-      await enterApp();
-    } catch (error) {
-      showAuthMessage(error.message || "Nem sikerült a művelet.");
-    } finally {
-      $("authSubmit").disabled = false;
-    }
-  });
-
-  async function enterApp() {
-    if (!session) return;
-    $("authView").classList.add("hidden");
-    $("appView").classList.remove("hidden");
-    $("userEmail").textContent = session.user.email || "";
-    await loadProfile();
-    await loadHistory();
-  }
-
+  function showWelcome() { $('chat-area').replaceChildren(); addBubble('assistant','Szia! NEXI vagyok. 💜 Miben segíthetek?'); }
   async function loadProfile() {
-    try {
-      const me = await api("/api/me");
-      $("quotaInfo").textContent =
-        `${me.plan === "premium" ? "Prémium" : "Ingyenes"} · ${me.usage}/${me.monthly_limit} üzenet`;
-      $("upgradeBtn").classList.toggle("hidden", me.plan === "premium");
-    } catch (error) {
-      $("quotaInfo").textContent = error.message;
+    profile = await api('/api/me');
+    const used = profile.usage || 0, limit = profile.monthly_limit || 25;
+    $('plan-name').textContent = profile.plan === 'premium' ? 'Prémium csomag' : 'Ingyenes csomag';
+    $('usage-label').textContent = `${used} / ${limit} üzenet ebben a hónapban`;
+    $('usage-bar').style.width = `${Math.min(100, used / limit * 100)}%`;
+    $('upgrade-btn').classList.toggle('hidden', profile.plan === 'premium' || !profile.premium_enabled);
+    $('upgrade-btn').textContent = profile.premium_enabled ? 'Prémium csomag' : 'Prémium – hamarosan';
+    $('upgrade-btn').disabled = !profile.premium_enabled;
+    $('portal-btn').classList.toggle('hidden', profile.plan !== 'premium');
+  }
+  async function loadConversations() {
+    const data = await api('/api/conversations');
+    const list = $('conversation-list'); list.replaceChildren();
+    if (!data.conversations?.length) { const empty=document.createElement('span');empty.className='muted';empty.textContent='Még nincs beszélgetés.';list.appendChild(empty);return; }
+    for (const conv of data.conversations) {
+      const button=document.createElement('button');button.className='conversation';button.textContent=conv.title || 'Beszélgetés';button.title=button.textContent;
+      button.addEventListener('click',()=>openConversation(conv.id));list.appendChild(button);
     }
   }
-
-  async function loadHistory() {
-    try {
-      const data = await api("/api/conversations");
-      $("history").replaceChildren();
-      for (const item of data.conversations || []) {
-        const button = document.createElement("button");
-        button.className = "history-item" + (item.id === currentConversation ? " active" : "");
-        button.textContent = item.title || "Beszélgetés";
-        button.title = button.textContent;
-        button.addEventListener("click", () => openConversation(item.id));
-        $("history").appendChild(button);
-      }
-    } catch (error) {
-      console.error(error);
-    }
-  }
-
-  function addMessage(role, text) {
-    $("welcome").classList.add("hidden");
-    const row = document.createElement("div");
-    row.className = "message " + role;
-    const avatar = document.createElement("div");
-    avatar.className = "avatar";
-    avatar.textContent = role === "user" ? "D" : "N";
-    const content = document.createElement("div");
-    content.className = "message-content";
-    content.textContent = text;
-    row.append(avatar, content);
-    $("messages").appendChild(row);
-    $("messages").scrollTop = $("messages").scrollHeight;
-    return content;
-  }
-
   async function openConversation(id) {
     try {
-      const data = await api(`/api/conversations/${encodeURIComponent(id)}`);
-      currentConversation = id;
-      $("messages").replaceChildren();
-      $("welcome").classList.add("hidden");
-      for (const message of data.messages || []) {
-        addMessage(message.role, message.content);
-      }
-      await loadHistory();
-    } catch (error) {
-      alert(error.message);
-    }
+      const conv=await api('/api/conversations/'+encodeURIComponent(id)); currentConversation=id;
+      $('chat-area').replaceChildren();
+      for (const msg of conv.messages || []) addBubble(msg.role,msg.content);
+    } catch (error) { addBubble('assistant',error.message); }
   }
-
-  $("newChat").addEventListener("click", () => {
-    currentConversation = null;
-    $("messages").replaceChildren($("welcome"));
-    $("welcome").classList.remove("hidden");
-    loadHistory();
-    $("messageInput").focus();
-  });
-
-  $("chatForm").addEventListener("submit", async event => {
-    event.preventDefault();
-    if (sending) return;
-    const message = $("messageInput").value.trim();
-    if (!message) return;
-
-    sending = true;
-    $("sendBtn").disabled = true;
-    $("messageInput").disabled = true;
-    addMessage("user", message);
-    $("messageInput").value = "";
-    const replyElement = addMessage("assistant", "NEXI gondolkodik…");
-
-    try {
-      const result = await api("/api/chat", {
-        method: "POST",
-        body: JSON.stringify({
-          message,
-          conversation_id: currentConversation
-        })
-      });
-      currentConversation = result.conversation_id;
-      replyElement.textContent = result.reply;
-      await loadProfile();
-      await loadHistory();
-    } catch (error) {
-      replyElement.textContent = "Hiba: " + error.message;
-    } finally {
-      sending = false;
-      $("sendBtn").disabled = false;
-      $("messageInput").disabled = false;
-      $("messageInput").focus();
-    }
-  });
-
-  $("messageInput").addEventListener("keydown", event => {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      $("chatForm").requestSubmit();
-    }
-  });
-
-  $("logoutBtn").addEventListener("click", async () => {
-    await supabaseClient.auth.signOut();
-    session = null;
-    currentConversation = null;
-    $("appView").classList.add("hidden");
-    $("authView").classList.remove("hidden");
-    $("messages").replaceChildren($("welcome"));
-    $("welcome").classList.remove("hidden");
-  });
-
-  $("upgradeBtn").addEventListener("click", async () => {
-    try {
-      const result = await api("/api/billing/checkout", {
-        method: "POST",
-        body: JSON.stringify({ interval: "month" })
-      });
-      if (result.url) location.href = result.url;
-    } catch (error) {
-      alert(error.message);
-    }
-  });
-
-  $("exportBtn").addEventListener("click", async () => {
-    try {
-      const data = await api("/api/account/export");
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "nexi-account-export.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (error) {
-      alert(error.message);
-    }
-  });
-
+  async function enterApp() {
+    showApp();
+    try { await loadProfile(); await loadConversations(); }
+    catch (error) { addBubble('assistant',error.message); }
+    const params=new URLSearchParams(location.search);
+    if (params.get('billing')==='success') { addBubble('assistant','A fizetés visszaigazolása folyamatban van. Frissítsd a fiókodat pár másodperc múlva.'); history.replaceState({},'',location.pathname); setTimeout(()=>loadProfile().catch(()=>{}),3500); }
+    if (params.get('billing')==='cancel') { addBubble('assistant','A fizetést megszakítottad. A fiókod változatlan maradt.'); history.replaceState({},'',location.pathname); }
+  }
   async function init() {
     try {
-      const configResponse = await fetch("/api/config");
-      if (!configResponse.ok) throw new Error("A szerver beállításai nem érhetők el.");
-      const config = await configResponse.json();
-
-      if (!config.supabase_url || !config.supabase_anon_key) {
-        throw new Error("A Supabase még nincs beállítva a szerveren.");
-      }
-
-      supabaseClient = window.supabase.createClient(
-        config.supabase_url,
-        config.supabase_anon_key
-      );
-
-      const { data } = await supabaseClient.auth.getSession();
-      session = data.session;
-
-      if (session) {
-        await enterApp();
-      } else {
-        setAuthMode(false);
-      }
-
-      supabaseClient.auth.onAuthStateChange((_event, newSession) => {
-        session = newSession;
-        if (!newSession) {
-          $("appView").classList.add("hidden");
-          $("authView").classList.remove("hidden");
-        }
-      });
-    } catch (error) {
-      showAuthMessage(error.message || "A NEXI jelenleg nem érhető el.");
-    }
+      const r=await fetch('/api/config'); config=await r.json();
+      if (!config.supabase_url || !config.supabase_anon_key) throw new Error('A szolgáltatás még nincs teljesen konfigurálva.');
+      if (!window.supabase?.createClient) throw new Error('A bejelentkezési kliens nem tölthető be. Ellenőrizd az internetkapcsolatot.');
+      supabase=window.supabase.createClient(config.supabase_url,config.supabase_anon_key);
+      const result=await supabase.auth.getSession(); session=result.data.session;
+      const fragmentParams=new URLSearchParams(location.hash.replace(/^#/,''));
+      if(fragmentParams.get('type')==='recovery'){recoveryMode=true;showAuth();$('password').placeholder='Új jelszó (legalább 8 karakter)';$('login-btn').textContent='Új jelszó mentése';authMessage('Add meg az új jelszavadat.','good');}
+      else if (session) await enterApp(); else showAuth();
+      supabase.auth.onAuthStateChange((event,newSession)=>{session=newSession;if(event==='PASSWORD_RECOVERY'){recoveryMode=true;showAuth();$('password').value='';$('password').placeholder='Új jelszó (legalább 8 karakter)';$('login-btn').textContent='Új jelszó mentése';authMessage('Add meg az új jelszavadat.','good');return;}if(recoveryMode){showAuth();return;}if(newSession)enterApp();else showAuth();});
+    } catch (error) { showAuth(); authMessage(error.message,'error'); $('top-status').textContent='Beállítás szükséges'; }
   }
-
+  $('show-signup').addEventListener('click',()=>setSignupMode(!signupMode));
+  $('login-btn').addEventListener('click',async()=>{
+    const email=$('email').value.trim(),password=$('password').value;
+    if(recoveryMode){
+      if(password.length<8){authMessage('Az új jelszó legalább 8 karakter legyen.','error');return;}
+      $('login-btn').disabled=true;
+      try{const result=await supabase.auth.updateUser({password});if(result.error)throw result.error;recoveryMode=false;$('password').value='';$('password').placeholder='Legalább 8 karakter';$('login-btn').textContent='Bejelentkezés';authMessage('A jelszavad megváltozott. Most már bejelentkezhetsz.','good');await supabase.auth.signOut();}
+      catch(error){authMessage(error.message||'A jelszó módosítása nem sikerült.','error');}
+      finally{$('login-btn').disabled=false;}
+      return;
+    }
+    if(!email||!password){authMessage('Add meg az e-mail-címedet és a jelszavadat.','error');return;}
+    $('login-btn').disabled=true;
+    try {
+      if(signupMode){
+        if(!$('accept-terms').checked)throw new Error('A regisztrációhoz el kell fogadnod a feltételeket.');
+        if(password.length<8)throw new Error('A jelszó legalább 8 karakter legyen.');
+        const result=await supabase.auth.signUp({email,password,options:{emailRedirectTo:location.origin,data:{display_name:$('display-name').value.trim(),terms_accepted_at:new Date().toISOString(),terms_version:'beta-2026-01'}}});
+        if(result.error)throw result.error;
+        if(!result.data.session){authMessage('A regisztráció sikerült. Ellenőrizd az e-mail-fiókodat, és erősítsd meg a címedet.','good');}
+        else authMessage('A fiók elkészült. Beléptetlek…','good');
+      } else {
+        const result=await supabase.auth.signInWithPassword({email,password});if(result.error)throw result.error;session=result.data.session;await enterApp();
+      }
+    } catch(error){authMessage(error.message||'A művelet nem sikerült.','error');}
+    finally{$('login-btn').disabled=false;}
+  });
+  $('reset-btn').addEventListener('click',async()=>{
+    const email=$('email').value.trim();if(!email){authMessage('Előbb add meg az e-mail-címedet.','error');return;}
+    const result=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin});authMessage(result.error?.message||'Ha a cím regisztrálva van, elküldtük a visszaállítási hivatkozást.','good');
+  });
+  $('logout-btn').addEventListener('click',async()=>{await supabase.auth.signOut();session=null;showAuth();});
+  $('export-btn').addEventListener('click',async()=>{try{const data=await api('/api/account/export');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='nexi-public-adatexport.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}catch(error){addBubble('assistant',error.message);}});
+  $('delete-account-btn').addEventListener('click',async()=>{const ok=confirm('Biztosan véglegesen törlöd a NEXI PUBLIC-fiókodat és a hozzá tartozó beszélgetéseket? Az aktív előfizetés lemondásra kerül. Ez nem vonható vissza.');if(!ok)return;try{await api('/api/account',{method:'DELETE'});await supabase.auth.signOut();session=null;showAuth();authMessage('A fiókodat és a hozzá tartozó adatokat töröltük.','good');}catch(error){addBubble('assistant',error.message);}});
+  $('new-chat').addEventListener('click',()=>{currentConversation=null;showWelcome();$('chat-input').focus();});
+  $('chat-form').addEventListener('submit',async event=>{
+    event.preventDefault();const text=$('chat-input').value.trim();if(!text)return;
+    $('chat-input').value='';addBubble('user',text);const waiting=addBubble('assistant','NEXI válaszol…');$('send-btn').disabled=true;
+    try {
+      const data=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text,conversation_id:currentConversation})});
+      waiting.querySelector('.bubble').textContent=data.reply;currentConversation=data.conversation_id;await loadProfile();await loadConversations();
+    } catch(error){waiting.querySelector('.bubble').textContent=error.message;}
+    finally{$('send-btn').disabled=false;$('chat-input').focus();}
+  });
+  $('upgrade-btn').addEventListener('click',async()=>{try{const data=await api('/api/billing/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({interval:'month'})});location.href=data.url;}catch(error){addBubble('assistant',error.message);}});
+  $('portal-btn').addEventListener('click',async()=>{try{const data=await api('/api/billing/portal',{method:'POST'});location.href=data.url;}catch(error){addBubble('assistant',error.message);}});
   init();
 })();
 </script>
